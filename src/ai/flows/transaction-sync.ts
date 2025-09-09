@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for synchronizing transactions with Plaid.
@@ -81,12 +82,15 @@ const transactionSyncFlow = ai.defineFlow(
       added: [
         { transaction_id: '1', account_id: 'acc1', amount: -12.50, date: '2024-07-20', name: 'Coffee Shop', merchant_name: 'Local Coffee', pending: false, category: ['Food and Drink', 'Restaurants'] },
         { transaction_id: '2', account_id: 'acc1', amount: 2000, date: '2024-07-19', name: 'Paycheck', merchant_name: 'ACME Corp', pending: false, category: ['Transfer', 'Income'] },
+        { transaction_id: '3', account_id: 'acc1', amount: -50.00, date: '2024-07-21', name: 'Bookstore', merchant_name: 'Readers Nook', pending: true, category: ['Shopping', 'Books'] },
       ],
       modified: [],
       removed: [],
       next_cursor: `cursor-${Date.now()}`,
     };
 
+    // In a real app, you'd then write this to Firestore.
+    // For now, we are writing directly to Firestore on the client for demo purposes.
     console.log('Mock Plaid sync response:', mockResponse);
     return mockResponse;
   }

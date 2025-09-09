@@ -1,3 +1,6 @@
+
+'use client'
+
 import Link from 'next/link';
 import {
   Sidebar,
@@ -19,6 +22,7 @@ import {
   Shield,
   Wallet,
   Receipt,
+  LogOut,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/logo';
@@ -27,8 +31,23 @@ import { FinancialCoach } from '@/components/dashboard/financial-coach';
 import { PaycheckForecast } from '@/components/dashboard/paycheck-forecast';
 import { SpendingChart } from '@/components/dashboard/spending-chart';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
+import { withAuth, useAuth } from '@/hooks/use-auth';
+import { getAuth, signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
-export default function Home() {
+function Home() {
+  const { user } = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    const auth = getAuth();
+    signOut(auth).then(() => {
+      router.push('/login');
+    }).catch((error) => {
+      console.error('Sign out error', error);
+    });
+  };
+  
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background">
@@ -104,25 +123,25 @@ export default function Home() {
           <SidebarFooter>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Settings">
-                  <Link href="#">
-                    <Settings />
-                    <span className="font-headline">Settings</span>
-                  </Link>
+                 <SidebarMenuButton asChild tooltip="Sign Out" onClick={handleSignOut}>
+                  <button>
+                    <LogOut />
+                    <span className="font-headline">Sign Out</span>
+                  </button>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <div className="flex items-center gap-3 px-2 py-1">
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src="https://picsum.photos/100/100" alt="User Avatar" data-ai-hint="profile picture" />
-                    <AvatarFallback>SM</AvatarFallback>
+                    <AvatarImage src={user?.photoURL ?? "https://picsum.photos/100/100"} alt="User Avatar" data-ai-hint="profile picture" />
+                    <AvatarFallback>{user?.displayName?.charAt(0) ?? 'U'}</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-left">
                     <span className="font-semibold text-sm text-sidebar-foreground">
-                      Sam Mutalib
+                      {user?.displayName ?? 'User'}
                     </span>
                     <span className="text-xs text-sidebar-foreground/70">
-                      sam@bolt.dev
+                      {user?.email ?? ''}
                     </span>
                   </div>
                 </div>
@@ -155,3 +174,5 @@ export default function Home() {
     </SidebarProvider>
   );
 }
+
+export default withAuth(Home);

@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { PT_Sans, Space_Grotesk } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import './globals.css';
+import { AuthProvider } from '@/hooks/use-auth';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -34,7 +35,9 @@ export default function RootLayout({
           ptSans.variable,
           spaceGrotesk.variable
         )}>
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
