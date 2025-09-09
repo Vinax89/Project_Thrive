@@ -1,10 +1,13 @@
+
 'use client';
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UploadDocumentDialog } from '@/components/upload-document-dialog';
+import { type OcrParsePaystubOutput } from '@/ai/flows/ocr-parse-paystub';
 
-export function DashboardHeader({ title }: { title: string }) {
+
+export function DashboardHeader({ title, onUploadSuccess }: { title: string, onUploadSuccess?: (doc: OcrParsePaystubOutput) => void }) {
   const isMobile = useIsMobile();
 
   return (
@@ -13,7 +16,7 @@ export function DashboardHeader({ title }: { title: string }) {
       <h1 className="flex-1 text-xl font-bold font-headline tracking-tighter">
         {title}
       </h1>
-      <UploadDocumentDialog />
+      <UploadDocumentDialog onUploadSuccess={onUploadSuccess} />
     </header>
   );
 }

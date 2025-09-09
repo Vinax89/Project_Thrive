@@ -25,8 +25,9 @@ import { Label } from '@/components/ui/label';
 import { Loader2, PlusCircle, UploadCloud } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { processDocument } from '@/lib/actions';
+import { type OcrParsePaystubOutput } from '@/ai/flows/ocr-parse-paystub';
 
-export function UploadDocumentDialog() {
+export function UploadDocumentDialog({ onUploadSuccess }: { onUploadSuccess?: (doc: OcrParsePaystubOutput) => void }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [docType, setDocType] = useState<'paystub' | 'schedule'>('paystub');
@@ -68,6 +69,10 @@ export function UploadDocumentDialog() {
             title: 'Upload Successful',
             description: `${file.name} has been sent for processing.`,
           });
+          // Pass the successful result to the parent component
+          if (onUploadSuccess && docType === 'paystub') {
+            onUploadSuccess(result as OcrParsePaystubOutput);
+          }
           setOpen(false); // Close dialog on success
         }
       } catch (e) {
@@ -91,9 +96,16 @@ export function UploadDocumentDialog() {
       setIsUploading(false);
     };
   };
+  
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+        setFile(null); // Reset file on close
+    }
+    setOpen(isOpen);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm">
           <UploadCloud className="mr-2 h-4 w-4" />

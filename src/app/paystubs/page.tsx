@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Sidebar,
   SidebarProvider,
@@ -44,15 +44,26 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Money } from '@/utils/money';
+import { type OcrParsePaystubOutput } from '@/ai/flows/ocr-parse-paystub';
 
 // This is a placeholder for the data that would be fetched from Firestore.
-const placeholderPaystubs = [
+const placeholderPaystubs: (OcrParsePaystubOutput & { pid: string })[] = [
     {
         pid: '1',
         fileName: 'paystub-acme-corp-1.pdf',
         status: 'parsed',
         payDate: '2024-07-15',
         netC: 185023,
+        employer: 'Acme Corp',
+        payNumber: '12345',
+        periodStart: '2024-07-01',
+        periodEnd: '2024-07-15',
+        grossC: 250000,
+        taxesC: 45000,
+        benefitsC: 19977,
+        items: [],
+        confidence: 0.95,
+        warnings: [],
     },
     {
         pid: '2',
@@ -60,13 +71,28 @@ const placeholderPaystubs = [
         status: 'needs_review',
         payDate: '2024-06-30',
         netC: 184511,
+        employer: 'Acme Corp',
+        payNumber: '12344',
+        periodStart: '2024-06-16',
+        periodEnd: '2024-06-30',
+        grossC: 249500,
+        taxesC: 44989,
+        benefitsC: 20000,
+        items: [],
+        confidence: 0.88,
+        warnings: ['Net pay mismatch'],
     }
 ];
 
 export default function PaystubsPage() {
-  // In a real app, you would fetch this data from your backend.
   const [paystubs, setPaystubs] = useState(placeholderPaystubs);
   
+  const handleUploadSuccess = (newPaystub: OcrParsePaystubOutput) => {
+    // In a real app, this would be the data returned from Firestore.
+    const newPaystubWithId = { ...newPaystub, pid: Date.now().toString() };
+    setPaystubs(prevPaystubs => [newPaystubWithId, ...prevPaystubs]);
+  };
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-background">
@@ -169,7 +195,7 @@ export default function PaystubsPage() {
           </SidebarFooter>
         </Sidebar>
         <SidebarInset className="flex-1">
-          <DashboardHeader title="Paystubs" />
+          <DashboardHeader title="Paystubs" onUploadSuccess={handleUploadSuccess}/>
           <main className="p-4 md:p-6 lg:p-8">
             <Card>
               <CardHeader>
@@ -198,7 +224,7 @@ export default function PaystubsPage() {
                               {stub.status.replace('_', ' ')}
                            </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-mono">{Money.format(stub.netC)}</TableCell>
+                        <TableCell className="text-right font-mono">{Money.format(stub.netC ?? 0)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
