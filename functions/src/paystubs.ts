@@ -1,19 +1,53 @@
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import vision from '@google-cloud/vision';
+import { extractMoneyC, extractDateISO } from './ocr/regex.js';
+
 const v = new vision.ImageAnnotatorClient();
-export const ocrParsePaystub = onObjectFinalized({ bucket: process.env.BUCKET }, async (e)=>{
-  if (!e.data?.name?.startsWith('paystubs/')) return;
-  const [_, sid, file] = e.data.name!.split('/'); const pid = file.replace(/\.(pdf|jpg|jpeg|png)$/i,'');
-  const db = getFirestore(); const ref = db.collection('spaces').doc(sid).collection('paystubs').doc(pid);
-  const [res] = await v.textDetection(`gs://${e.data.bucket}/${e.data.name}`);
-  const t = (res.fullTextAnnotation?.text||'').replace(/\r/g,'');
-  const gross = /Gross\s+Pay\s*\$?([\d,]+\.\d{2})/i.exec(t);
-  const net   = /(Net\s+Pay|Deposit)\s*\$?([\d,]+\.\d{2})/i.exec(t);
-  const period = /Pay\s*Period.*?(\d{1,2}\/\d{1,2}\/\d{2,4}).*?-.*?(\d{1,2}\/\d{1,2}\/\d{2,4})/is.exec(t);
-  const warnings:string[] = [];
-  const grossC = gross? Math.round(parseFloat(gross[1].replace(/,/g,''))*100): null;
-  const netC   = net? Math.round(parseFloat((net[2]||net[1]).replace(/,/g,''))*100): null;
-  if (!grossC || !netC) warnings.push('missing_gross_or_net');
-  await ref.set({ status: (grossC && netC)? 'parsed':'needs_review', grossC, netC, period: period? { start: new Date(period[1]), end: new Date(period[2]) }: null, warnings, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+
+function detectTemplate(t: string): 'adp'|'paychex'|'gusto'|'generic' {
+  const s = t.toLowerCase();
+  if (s.includes('adp') && s.includes('pay statement')) return 'adp';
+  if (s.includes('paychex')) return 'paychex';
+  if (s.includes('gusto')) return 'gusto';
+  return 'generic';
+}
+
+function parseGeneric(t: string) {
+  const employer = (t.match(/Employer\s*:?\s*(.*)/i)?.[1] || '').split('\n')[0].trim() || null;
+  const grossC = extractMoneyC(t, 'Gross', 'Gross Pay', 'Earnings');
+  const netC = extractMoneyC(t, 'Net', 'Net Pay', 'Deposit');
+  const m = /Pay\s*Period.*?(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}).*?-.*?(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/is.exec(t);
+  const period = m ? { start: extractDateISO(m[1])!, end: extractDateISO(m[2])! } : null;
+  return { employer, grossC, netC, period };
+}
+
+export const ocrParsePaystub = onObjectFinalized({ bucket: process.env.BUCKET }, async e => {
+  const name = e.data?.name || '';
+  if (!name.startsWith('paystubs/')) return;
+  // Path: paystubs/{sid}/{pid}.pdf|jpg|png
+  const [, sid, file] = name.split('/');
+  const pid = file.replace(/\.(pdf|jpg|jpeg|png)$/i, '');
+  const gcsUri = `gs://${e.data!.bucket}/${name}`;
+
+  const [res] = await v.documentTextDetection(gcsUri);
+  const text = (res.fullTextAnnotation?.text || '').replace(/\r/g, '');
+
+  const tmpl = detectTemplate(text);
+  const base = parseGeneric(text);
+  const warnings: string[] = [];
+  if (!base.grossC || !base.netC) warnings.push('missing_gross_or_net');
+  if (!base.period) warnings.push('missing_period');
+
+  const db = getFirestore();
+  await db.collection('spaces').doc(sid).collection('paystubs').doc(pid).set({
+    status: warnings.length ? 'needs_review' : 'parsed',
+    template: tmpl,
+    employer: base.employer,
+    period: base.period,
+    grossC: base.grossC ?? null,
+    netC: base.netC ?? null,
+    warnings,
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
 });
