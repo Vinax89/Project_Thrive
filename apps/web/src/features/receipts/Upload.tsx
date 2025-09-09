@@ -14,6 +14,7 @@ export default function ReceiptUpload(){
     const f = e.target.files?.[0]; if(!f) return;
     const rid = `${Date.now()}`;
     const storage = getStorage_();
+    if (!storage) return;
     const r = ref(storage, `receipts/${sid}/${rid}.jpg`);
     const task = uploadBytesResumable(r, f, { contentType: f.type });
     task.on('state_changed', s=> setPct(Math.round(100*s.bytesTransferred/s.totalBytes)));

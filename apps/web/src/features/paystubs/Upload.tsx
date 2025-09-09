@@ -16,6 +16,7 @@ export default function PaystubUpload(){
     const f = e.target.files?.[0]; if(!f) return;
     const pid = `${Date.now()}`;
     const storage = getStorage_();
+    if (!storage) return;
     const ext = f.type.includes('pdf')? 'pdf':'jpg';
     const r = ref(storage, `paystubs/${sid}/${pid}.${ext}`);
     const task = uploadBytesResumable(r, f, { contentType: f.type });
@@ -24,7 +25,9 @@ export default function PaystubUpload(){
   }
 
   async function confirm(p:any){
-    const fn = httpsCallable(getFunctions_(),'confirmPaystub');
+    const fns = getFunctions_();
+    if (!fns) return;
+    const fn = httpsCallable(fns,'confirmPaystub');
     await fn({ sid, pid: p.id, patch: {} });
   }
 
