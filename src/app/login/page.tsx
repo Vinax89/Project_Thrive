@@ -57,9 +57,9 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="flex justify-center items-center mb-4">
-            <Logo className="w-10 h-10 text-accent" />
+            <Logo className="text-3xl text-accent" />
           </div>
-          <CardTitle className="text-2xl font-headline">Welcome to Bolt</CardTitle>
+          <CardTitle className="text-2xl font-headline">Welcome to Project Thrive</CardTitle>
           <CardDescription>Sign in to manage your finances.</CardDescription>
         </CardHeader>
         <CardContent>

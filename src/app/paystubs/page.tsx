@@ -105,12 +105,7 @@ function PaystubsPage() {
       <div className="flex min-h-screen bg-background">
       <Sidebar>
           <SidebarHeader>
-            <div className="flex items-center gap-2">
-              <Logo className="w-6 h-6 text-accent" />
-              <h1 className="text-xl font-semibold font-headline text-sidebar-foreground">
-                Bolt
-              </h1>
-            </div>
+            <Logo className="text-xl font-semibold text-sidebar-foreground" />
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
