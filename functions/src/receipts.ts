@@ -3,13 +3,15 @@ import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import vision from '@google-cloud/vision';
 import { extractDateISO, extractMoneyC, confidenceFromHits } from './ocr/regex.js';
+import { BUCKET } from './params.js';
 
 const v = new vision.ImageAnnotatorClient();
 
 // Bind to region only; let any bucket trigger, filter by path prefix.
 export const ocrReceipt = onObjectFinalized(
-  { region: 'us-central1' },
+  { region: 'us-central1', secrets: [BUCKET] },
   async (e) => {
+    const bucketName = BUCKET.value() || e.data!.bucket;
     const name = e.data?.name || '';
     if (!name.startsWith('receipts/')) return;
 
@@ -18,7 +20,7 @@ export const ocrReceipt = onObjectFinalized(
     if (!sid || !file) return;
 
     const rid = file.replace(/\.(jpg|jpeg|png)$/i, '');
-    const gcsUri = `gs://${e.data!.bucket}/${name}`;
+    const gcsUri = `gs://${bucketName}/${name}`;
 
     const [res] = await v.textDetection(gcsUri);
     const text = (res.fullTextAnnotation?.text || '').replace(/\r/g, '');
@@ -37,7 +39,7 @@ export const ocrReceipt = onObjectFinalized(
       totalC: totalC ?? null,
       taxesC: taxesC ?? null,
       confidence: conf,
-      bucket: e.data!.bucket,
+      bucket: bucketName,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   }
