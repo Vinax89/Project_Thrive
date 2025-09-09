@@ -27,3 +27,5 @@ export function secureCall<TReq = any, TRes = any>(name: string, fn: Handler<TRe
     return fn({ uid: req.auth.uid, data: req.data as TReq });
   });
 }
+
+export const ping = secureCall('ping', async ({ uid }) => ({ ok: true, uid, ts: Date.now() }));
