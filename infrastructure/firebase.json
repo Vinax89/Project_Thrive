@@ -1,1 +1,9 @@
-{ "functions": { "source": "functions" }, "hosting": [{ "site": "shiftmoney-web", "public": "apps/web/dist", "ignore": ["**/.*", "**/node_modules/**"] }], "firestore": { "rules": "infrastructure/firestore.rules", "indexes": "infrastructure/firestore.indexes.json" }, "storage": { "rules": "infrastructure/storage.rules" }, "emulators": { "singleProjectMode": true } }
+{
+  "functions": { "source": "functions" },
+  "hosting": [
+    { "site": "shiftmoney-web", "public": "apps/web/dist", "ignore": ["**/.*", "**/node_modules/**"] }
+  ],
+  "firestore": { "rules": "infrastructure/firestore.rules", "indexes": "infrastructure/firestore.indexes.json" },
+  "storage": { "rules": "infrastructure/storage.rules" },
+  "emulators": { "singleProjectMode": true }
+}
