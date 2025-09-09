@@ -1,7 +1,7 @@
 {
-  "name": "shiftmoney",
+  "name": "project-thrive",
+  "description": "Project Thrive – financial management for shift workers",
   "private": true,
-  "workspaces": ["apps/*", "functions", "packages/*", "infrastructure"],
   "scripts": {
     "dev": "npm --prefix apps/web run dev",
     "dev:web": "npm --prefix apps/web run dev",
