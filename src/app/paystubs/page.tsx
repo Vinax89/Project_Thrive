@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Sidebar,
   SidebarProvider,
@@ -22,6 +22,7 @@ import {
   Shield,
   Wallet,
   Receipt,
+  LogOut,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -45,52 +46,58 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Money } from '@/utils/money';
 import { type OcrParsePaystubOutput } from '@/ai/flows/ocr-parse-paystub';
+import { withAuth, useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
+import { getAuth, signOut } from 'firebase/auth';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// This is a placeholder for the data that would be fetched from Firestore.
-const placeholderPaystubs: (OcrParsePaystubOutput & { pid: string })[] = [
-    {
-        pid: '1',
-        fileName: 'paystub-acme-corp-1.pdf',
-        status: 'parsed',
-        payDate: '2024-07-15',
-        netC: 185023,
-        employer: 'Acme Corp',
-        payNumber: '12345',
-        periodStart: '2024-07-01',
-        periodEnd: '2024-07-15',
-        grossC: 250000,
-        taxesC: 45000,
-        benefitsC: 19977,
-        items: [],
-        confidence: 0.95,
-        warnings: [],
-    },
-    {
-        pid: '2',
-        fileName: 'paystub-acme-corp-2.pdf',
-        status: 'needs_review',
-        payDate: '2024-06-30',
-        netC: 184511,
-        employer: 'Acme Corp',
-        payNumber: '12344',
-        periodStart: '2024-06-16',
-        periodEnd: '2024-06-30',
-        grossC: 249500,
-        taxesC: 44989,
-        benefitsC: 20000,
-        items: [],
-        confidence: 0.88,
-        warnings: ['Net pay mismatch'],
+type Paystub = OcrParsePaystubOutput & { id: string };
+
+function PaystubsPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const [paystubs, setPaystubs] = useState<Paystub[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setLoading(false);
+      return;
     }
-];
 
-export default function PaystubsPage() {
-  const [paystubs, setPaystubs] = useState(placeholderPaystubs);
-  
+    const paystubsCol = collection(db, 'users', user.uid, 'paystubs');
+    const q = query(paystubsCol, orderBy('payDate', 'desc'));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const fetchedPaystubs: Paystub[] = [];
+      querySnapshot.forEach((doc) => {
+        fetchedPaystubs.push({ id: doc.id, ...doc.data() } as Paystub);
+      });
+      setPaystubs(fetchedPaystubs);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching paystubs: ", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  const handleSignOut = () => {
+    const auth = getAuth();
+    signOut(auth).then(() => {
+      router.push('/login');
+    }).catch((error) => {
+      console.error('Sign out error', error);
+    });
+  };
+
   const handleUploadSuccess = (newPaystub: OcrParsePaystubOutput) => {
-    // In a real app, this would be the data returned from Firestore.
-    const newPaystubWithId = { ...newPaystub, pid: Date.now().toString() };
-    setPaystubs(prevPaystubs => [newPaystubWithId, ...prevPaystubs]);
+    // The onSnapshot listener will handle the UI update automatically.
+    // This function can be used for additional client-side logic if needed.
+    console.log('Upload successful, new paystub data:', newPaystub);
   };
 
   return (
@@ -167,26 +174,26 @@ export default function PaystubsPage() {
           </SidebarContent>
           <SidebarFooter>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Settings">
-                  <Link href="#">
-                    <Settings />
-                    <span className="font-headline">Settings</span>
-                  </Link>
+               <SidebarMenuItem>
+                 <SidebarMenuButton asChild tooltip="Sign Out" onClick={handleSignOut}>
+                  <button>
+                    <LogOut />
+                    <span className="font-headline">Sign Out</span>
+                  </button>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <div className="flex items-center gap-3 px-2 py-1">
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src="https://picsum.photos/100/100" alt="User Avatar" data-ai-hint="profile picture" />
-                    <AvatarFallback>SM</AvatarFallback>
+                    <AvatarImage src={user?.photoURL ?? "https://picsum.photos/100/100"} alt="User Avatar" data-ai-hint="profile picture" />
+                    <AvatarFallback>{user?.displayName?.charAt(0) ?? 'U'}</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-left">
                     <span className="font-semibold text-sm text-sidebar-foreground">
-                      Sam Mutalib
+                      {user?.displayName ?? 'User'}
                     </span>
                     <span className="text-xs text-sidebar-foreground/70">
-                      sam@bolt.dev
+                      {user?.email ?? ''}
                     </span>
                   </div>
                 </div>
@@ -215,18 +222,35 @@ export default function PaystubsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paystubs.map((stub) => (
-                      <TableRow key={stub.pid}>
-                        <TableCell className="font-medium">{stub.fileName}</TableCell>
-                        <TableCell>{stub.payDate}</TableCell>
-                        <TableCell>
-                           <Badge variant={stub.status === 'parsed' ? 'secondary' : 'outline'} className="text-xs">
-                              {stub.status.replace('_', ' ')}
-                           </Badge>
+                    {loading ? (
+                      Array.from({ length: 3 }).map((_, i) => (
+                        <TableRow key={`skel-${i}`}>
+                          <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                          <TableCell><Skeleton className="h-6 w-28 rounded-full" /></TableCell>
+                          <TableCell className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
+                        </TableRow>
+                      ))
+                    ) : paystubs.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="h-24 text-center">
+                          No paystubs uploaded yet.
                         </TableCell>
-                        <TableCell className="text-right font-mono">{Money.format(stub.netC ?? 0)}</TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      paystubs.map((stub) => (
+                        <TableRow key={stub.id}>
+                          <TableCell className="font-medium">{stub.fileName}</TableCell>
+                          <TableCell>{stub.payDate}</TableCell>
+                          <TableCell>
+                            <Badge variant={stub.status === 'parsed' ? 'secondary' : 'outline'} className="capitalize">
+                                {stub.status.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{Money.format(stub.netC ?? 0)}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -237,3 +261,5 @@ export default function PaystubsPage() {
     </SidebarProvider>
   );
 }
+
+export default withAuth(PaystubsPage);

@@ -12,13 +12,12 @@ import {
 import {
     transactionSync,
     type TransactionSyncInput,
-    type TransactionSyncOutput,
 } from '@/ai/flows/transaction-sync';
 import { z } from 'zod';
 import { FormSchema, type FinancialAdviceResponse } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
-import { auth, db } from '@/lib/firebase-admin';
-import { collection, writeBatch, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase-admin';
+import { collection, writeBatch, doc, addDoc } from 'firebase/firestore';
 
 
 // NOTE: This is a placeholder for where we'll implement secure server actions.
@@ -61,24 +60,24 @@ export async function getFinancialAdvice(
 }
 
 export async function processDocument(
+  uid: string,
   fileDataUri: string,
   fileName: string,
   docType: 'paystub' | 'schedule'
 ): Promise<OcrParsePaystubOutput | { error: string }> {
+   if (!uid) {
+    return { error: 'User is not authenticated.' };
+  }
   try {
     if (docType === 'paystub') {
-      // In a real app, you would perform auth checks here to ensure
-      // the user is allowed to upload documents.
       const result = await ocrParsePaystub({
         documentDataUri: fileDataUri,
         fileName,
       });
-
-      // This is a placeholder for saving to a database.
-      console.log('Parsed Paystub:', result);
       
-      // In a real app, you would save `result` to Firestore here
-      // and then revalidate the path to show the new data.
+      const paystubsCol = collection(db, 'users', uid, 'paystubs');
+      await addDoc(paystubsCol, result);
+      
       revalidatePath('/paystubs');
       return result;
 

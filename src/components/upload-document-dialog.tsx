@@ -22,10 +22,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, PlusCircle, UploadCloud } from 'lucide-react';
+import { Loader2, UploadCloud } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { processDocument } from '@/lib/actions';
 import { type OcrParsePaystubOutput } from '@/ai/flows/ocr-parse-paystub';
+import { useAuth } from '@/hooks/use-auth';
 
 export function UploadDocumentDialog({ onUploadSuccess }: { onUploadSuccess?: (doc: OcrParsePaystubOutput) => void }) {
   const [open, setOpen] = useState(false);
@@ -33,6 +34,7 @@ export function UploadDocumentDialog({ onUploadSuccess }: { onUploadSuccess?: (d
   const [docType, setDocType] = useState<'paystub' | 'schedule'>('paystub');
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files.length > 0) {
@@ -49,6 +51,14 @@ export function UploadDocumentDialog({ onUploadSuccess }: { onUploadSuccess?: (d
       });
       return;
     }
+     if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Not Authenticated',
+        description: 'You must be logged in to upload documents.',
+      });
+      return;
+    }
 
     setIsUploading(true);
 
@@ -57,7 +67,7 @@ export function UploadDocumentDialog({ onUploadSuccess }: { onUploadSuccess?: (d
     reader.onload = async () => {
       const base64File = reader.result as string;
       try {
-        const result = await processDocument(base64File, file.name, docType);
+        const result = await processDocument(user.uid, base64File, file.name, docType);
         if ('error' in result && result.error) {
            toast({
             variant: 'destructive',
