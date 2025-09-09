@@ -6,12 +6,12 @@ import { getStorage } from 'firebase/storage';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 const firebaseConfig = {
-  apiKey: "...",
+  apiKey: "AIzaSyBKtrY9VMZTM7JnBqCN8NkdaQmzfB_VpL0",
   authDomain: "bolt-financial-hub.firebaseapp.com",
   projectId: "bolt-financial-hub",
-  storageBucket: "bolt-financial-hub.appspot.com",
-  messagingSenderId: "...",
-  appId: "..."
+  storageBucket: "bolt-financial-hub.firebasestorage.app",
+  messagingSenderId: "307790039294",
+  appId: "1:307790039294:web:dc4067bc817963ff5dbdaf"
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
