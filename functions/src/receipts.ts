@@ -1,3 +1,4 @@
+
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import vision from '@google-cloud/vision';
@@ -5,32 +6,39 @@ import { extractDateISO, extractMoneyC, confidenceFromHits } from './ocr/regex.j
 
 const v = new vision.ImageAnnotatorClient();
 
-export const ocrReceipt = onObjectFinalized({ bucket: 'bolt-financial-hub.appspot.com' }, async e => {
-  const name = e.data?.name || '';
-  if (!name.startsWith('receipts/')) return;
-  // Path: receipts/{sid}/{rid}.jpg|png
-  const [, sid, file] = name.split('/');
-  const rid = file.replace(/\.(jpg|jpeg|png)$/i, '');
-  const gcsUri = `gs://${e.data!.bucket}/${name}`;
+// Bind to region only; let any bucket trigger, filter by path prefix.
+export const ocrReceipt = onObjectFinalized(
+  { region: 'us-central1' },
+  async (e) => {
+    const name = e.data?.name || '';
+    if (!name.startsWith('receipts/')) return;
 
-  const [res] = await v.textDetection(gcsUri);
-  const text = (res.fullTextAnnotation?.text || '').replace(/\r/g, '');
+    // Path: receipts/{sid}/{rid}.jpg|png
+    const [, sid, file] = name.split('/');
+    if (!sid || !file) return;
 
-  const totalC = extractMoneyC(text, 'Total', 'Amount Due', 'Grand Total');
-  const taxesC = extractMoneyC(text, 'Tax', 'Sales Tax');
-  const dateISO = extractDateISO(text);
-  const merchant = (text.match(/^[A-Z0-9][A-Z0-9 '&.-]{2,}\n/m)?.[0] || '').trim();
-  const conf = confidenceFromHits(totalC, dateISO ? 1 : null, merchant ? 1 : null);
+    const rid = file.replace(/\.(jpg|jpeg|png)$/i, '');
+    const gcsUri = `gs://${e.data!.bucket}/${name}`;
 
-  const db = getFirestore();
-  await db.collection('spaces').doc(sid).collection('receipts').doc(rid).set({
-    status: conf >= 60 ? 'parsed' : 'needs_review',
-    merchant: merchant || null,
-    dateISO: dateISO || null,
-    totalC: totalC ?? null,
-    taxesC: taxesC ?? null,
-    confidence: conf,
-    rawSize: e.data?.size || null,
-    updatedAt: FieldValue.serverTimestamp()
-  }, { merge: true });
-});
+    const [res] = await v.textDetection(gcsUri);
+    const text = (res.fullTextAnnotation?.text || '').replace(/\r/g, '');
+
+    const totalC = extractMoneyC(text, 'Total', 'Amount Due', 'Grand Total');
+    const taxesC = extractMoneyC(text, 'Tax', 'Sales Tax');
+    const dateISO = extractDateISO(text);
+    const merchant = (text.match(/^[A-Z0-9][A-Z0-9 '&.-]{2,}\n/m)?.[0] || '').trim();
+    const conf = confidenceFromHits(totalC, dateISO ? 1 : null, merchant ? 1 : null);
+
+    const db = getFirestore();
+    await db.collection('spaces').doc(sid).collection('receipts').doc(rid).set({
+      status: conf >= 60 ? 'parsed' : 'needs_review',
+      merchant: merchant || null,
+      dateISO: dateISO || null,
+      totalC: totalC ?? null,
+      taxesC: taxesC ?? null,
+      confidence: conf,
+      bucket: e.data!.bucket,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
+);
