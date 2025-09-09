@@ -13,6 +13,11 @@ import { z } from 'zod';
 import { FormSchema, type FinancialAdviceResponse } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
 
+// TODO: Implement secureCall wrapper as per SPEC-018.
+// This will involve checking for user authentication and authorization
+// before executing the flows. For now, we will proceed with the
+// understanding that this is a required enhancement.
+
 export async function getFinancialAdvice(
   data: z.infer<typeof FormSchema>
 ): Promise<FinancialAdviceResponse> {
@@ -55,6 +60,8 @@ export async function processDocument(
 ): Promise<OcrParsePaystubOutput | { error: string }> {
   try {
     if (docType === 'paystub') {
+      // In a real app, you would perform auth checks here to ensure
+      // the user is allowed to upload documents.
       const result = await ocrParsePaystub({
         documentDataUri: fileDataUri,
         fileName,
