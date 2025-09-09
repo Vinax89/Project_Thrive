@@ -10,7 +10,7 @@ export default function App() {
   const ready = firebaseReady();
   return (
     <div style={{ padding: 16, display: 'grid', gap: 16 }}>
-      <h1>ShiftMoney UI alive ✅</h1>
+      <h1>Project Thrive ✅</h1>
 
       {!ready && (
         <div style={{ border: '1px solid #fbbf24', background: '#fffbeb', padding: 12, borderRadius: 8 }}>
