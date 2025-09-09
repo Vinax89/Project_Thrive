@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { db, app } from '../../lib/firebase';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { getDb, getStorage_ } from '../../lib/firebase';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 
 export default function ReceiptUpload(){
@@ -8,12 +8,12 @@ export default function ReceiptUpload(){
   const [rows, setRows] = useState<any[]>([]);
   const [pct, setPct] = useState<number>(0);
 
-  useEffect(()=>{ const qref = query(collection(db,'spaces',sid,'receipts'), orderBy('updatedAt','desc')); const u = onSnapshot(qref, s=> setRows(s.docs.map(d=>({ id:d.id, ...(d.data() as any) })))); return ()=>u(); },[sid]);
+  useEffect(()=>{ const qref = query(collection(getDb(),'spaces',sid,'receipts'), orderBy('updatedAt','desc')); const u = onSnapshot(qref, s=> setRows(s.docs.map(d=>({ id:d.id, ...(d.data() as any) })))); return ()=>u(); },[sid]);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>){
     const f = e.target.files?.[0]; if(!f) return;
     const rid = `${Date.now()}`;
-    const storage = getStorage(app);
+    const storage = getStorage_();
     const r = ref(storage, `receipts/${sid}/${rid}.jpg`);
     const task = uploadBytesResumable(r, f, { contentType: f.type });
     task.on('state_changed', s=> setPct(Math.round(100*s.bytesTransferred/s.totalBytes)));

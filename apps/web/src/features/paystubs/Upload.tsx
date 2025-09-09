@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { getStorage, ref, uploadBytesResumable } from 'firebase/storage';
-import { db, app } from '../../lib/firebase';
+import { getStorage_ } from '../../lib/firebase';
+import { ref, uploadBytesResumable } from 'firebase/storage';
+import { getDb, getFunctions_ } from '../../lib/firebase';
 import { collection, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { httpsCallable } from 'firebase/functions';
 
 export default function PaystubUpload(){
   const [sid, setSid] = useState<string>(()=>localStorage.getItem('sid')||'demo-space');
   const [rows, setRows] = useState<any[]>([]);
   const [pct, setPct] = useState<number>(0);
 
-  useEffect(()=>{ const qref = query(collection(db,'spaces',sid,'paystubs'), orderBy('updatedAt','desc')); const u = onSnapshot(qref, s=> setRows(s.docs.map(d=>({ id:d.id, ...(d.data() as any) })))); return ()=>u(); },[sid]);
+  useEffect(()=>{ const qref = query(collection(getDb(),'spaces',sid,'paystubs'), orderBy('updatedAt','desc')); const u = onSnapshot(qref, s=> setRows(s.docs.map(d=>({ id:d.id, ...(d.data() as any) })))); return ()=>u(); },[sid]);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>){
     const f = e.target.files?.[0]; if(!f) return;
     const pid = `${Date.now()}`;
-    const storage = getStorage(app);
+    const storage = getStorage_();
     const ext = f.type.includes('pdf')? 'pdf':'jpg';
     const r = ref(storage, `paystubs/${sid}/${pid}.${ext}`);
     const task = uploadBytesResumable(r, f, { contentType: f.type });
@@ -23,7 +24,7 @@ export default function PaystubUpload(){
   }
 
   async function confirm(p:any){
-    const fn = httpsCallable(getFunctions(undefined,'us-central1'),'confirmPaystub');
+    const fn = httpsCallable(getFunctions_(),'confirmPaystub');
     await fn({ sid, pid: p.id, patch: {} });
   }
 
