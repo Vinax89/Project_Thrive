@@ -8,7 +8,6 @@ export * from './guard.js';
 export * from './receipts.js';
 export * from './paystubs.js';
 export * from './review.js';
-export * from './transactions.js';
 
 // Budgeting
 export * from './budget/allocate.js';
