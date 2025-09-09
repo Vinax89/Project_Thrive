@@ -1,7 +1,8 @@
 
-import { initializeApp, getApps } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, enableIndexedDbPersistence, serverTimestamp } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 const firebaseConfig = {
@@ -13,17 +14,13 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-function getFirebaseApp() {
-  if (getApps().length > 0) {
-    return getApps()[0];
-  }
-  return initializeApp(firebaseConfig);
-}
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const app = getFirebaseApp();
-export const auth = getAuth(app);
-export const provider = new GoogleAuthProvider();
-export const db = getFirestore(app);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+const provider = new GoogleAuthProvider();
+
 
 if (typeof window !== 'undefined') {
   enableIndexedDbPersistence(db).catch((err) => {
@@ -42,4 +39,6 @@ if (typeof window !== 'undefined') {
   }
 }
 
-export const ts = serverTimestamp;
+const ts = serverTimestamp();
+
+export { app, auth, db, storage, provider, ts };
