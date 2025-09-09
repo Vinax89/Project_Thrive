@@ -1,6 +1,6 @@
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-export const parseSchedule = onObjectFinalized({ bucket: process.env.BUCKET }, async (e)=>{
+export const parseSchedule = onObjectFinalized({ bucket: 'bolt-financial-hub.appspot.com' }, async (e)=>{
   if (!e.data?.name?.startsWith('schedules/')) return;
   const [_, sid, filename] = e.data.name!.split('/'); const schId = filename.replace(/\.(csv|ics|pdf)$/i,'');
   const db = getFirestore();

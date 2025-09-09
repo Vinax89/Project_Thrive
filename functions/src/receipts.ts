@@ -5,7 +5,7 @@ import { extractDateISO, extractMoneyC, confidenceFromHits } from './ocr/regex.j
 
 const v = new vision.ImageAnnotatorClient();
 
-export const ocrReceipt = onObjectFinalized({ bucket: process.env.BUCKET }, async e => {
+export const ocrReceipt = onObjectFinalized({ bucket: 'bolt-financial-hub.appspot.com' }, async e => {
   const name = e.data?.name || '';
   if (!name.startsWith('receipts/')) return;
   // Path: receipts/{sid}/{rid}.jpg|png

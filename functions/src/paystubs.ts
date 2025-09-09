@@ -22,7 +22,7 @@ function parseGeneric(t: string) {
   return { employer, grossC, netC, period };
 }
 
-export const ocrParsePaystub = onObjectFinalized({ bucket: process.env.BUCKET }, async e => {
+export const ocrParsePaystub = onObjectFinalized({ bucket: 'bolt-financial-hub.appspot.com' }, async e => {
   const name = e.data?.name || '';
   if (!name.startsWith('paystubs/')) return;
   // Path: paystubs/{sid}/{pid}.pdf|jpg|png
