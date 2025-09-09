@@ -1,7 +1,9 @@
 {
-  "name": "@shiftmoney/functions",
+  "name": "@project-thrive/functions",
   "private": true,
   "type": "module",
+  "version": "0.1.0",
+  "description": "Project Thrive cloud functions",
   "engines": {
     "node": "20"
   },
