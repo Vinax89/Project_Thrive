@@ -1,14 +1,10 @@
 {
   "name": "shiftmoney",
   "private": true,
-  "packageManager": "pnpm@9.4.0",
   "workspaces": ["apps/*", "functions", "packages/*", "infrastructure"],
   "scripts": {
-    "dev:web": "pnpm --filter @shiftmoney/web dev",
-    "dev:functions": "pnpm --filter @shiftmoney/functions dev",
-    "build": "pnpm -r --filter \"./packages/**\" --filter ./functions --filter \"./apps/web\" build",
-    "test": "pnpm -r test --if-present",
-    "emulators": "firebase emulators:start --import=.firebase-data --export-on-exit",
-    "deploy": "firebase deploy"
+    "dev": "npm --prefix apps/web run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build"
   }
 }
