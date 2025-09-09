@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   Sidebar,
   SidebarProvider,
@@ -17,6 +18,7 @@ import {
   Settings,
   Shield,
   Wallet,
+  Receipt,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/logo';
@@ -42,39 +44,59 @@ export default function Home() {
           <SidebarContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Dashboard" isActive>
-                  <HomeIcon />
-                  <span className="font-headline">Dashboard</span>
+                <SidebarMenuButton asChild tooltip="Dashboard" isActive>
+                  <Link href="/">
+                    <HomeIcon />
+                    <span className="font-headline">Dashboard</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Shifts">
-                  <Briefcase />
-                  <span className="font-headline">Shifts</span>
+                <SidebarMenuButton asChild tooltip="Shifts">
+                  <Link href="#">
+                    <Briefcase />
+                    <span className="font-headline">Shifts</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Debts">
-                  <Wallet />
-                  <span className="font-headline">Debts</span>
+                <SidebarMenuButton asChild tooltip="Debts">
+                  <Link href="#">
+                    <Wallet />
+                    <span className="font-headline">Debts</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Reconciliation">
-                  <Repeat />
-                  <span className="font-headline">Reconciliation</span>
+                <SidebarMenuButton asChild tooltip="Paystubs">
+                   <Link href="/paystubs">
+                    <Receipt />
+                    <span className="font-headline">Paystubs</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Reports">
-                  <LineChart />
-                  <span className="font-headline">Reports</span>
+                <SidebarMenuButton asChild tooltip="Reconciliation">
+                  <Link href="#">
+                    <Repeat />
+                    <span className="font-headline">Reconciliation</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Rules">
-                  <Shield />
-                  <span className="font-headline">Rules</span>
+                <SidebarMenuButton asChild tooltip="Reports">
+                  <Link href="#">
+                    <LineChart />
+                    <span className="font-headline">Reports</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Rules">
+                  <Link href="#">
+                    <Shield />
+                    <span className="font-headline">Rules</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -82,9 +104,11 @@ export default function Home() {
           <SidebarFooter>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Settings">
-                  <Settings />
-                  <span className="font-headline">Settings</span>
+                <SidebarMenuButton asChild tooltip="Settings">
+                  <Link href="#">
+                    <Settings />
+                    <span className="font-headline">Settings</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -107,7 +131,7 @@ export default function Home() {
           </SidebarFooter>
         </Sidebar>
         <SidebarInset className="flex-1">
-          <DashboardHeader />
+          <DashboardHeader title="Dashboard" />
           <main className="p-4 md:p-6 lg:p-8 space-y-6">
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">

@@ -5,8 +5,13 @@ import {
   financialRecommendations,
   type FinancialRecommendationsInput,
 } from '@/ai/flows/financial-recommendations';
+import {
+  ocrParsePaystub,
+  type OcrParsePaystubOutput,
+} from '@/ai/flows/ocr-parse-paystub';
 import { z } from 'zod';
 import { FormSchema, type FinancialAdviceResponse } from '@/lib/schema';
+import { revalidatePath } from 'next/cache';
 
 export async function getFinancialAdvice(
   data: z.infer<typeof FormSchema>
@@ -39,6 +44,38 @@ export async function getFinancialAdvice(
     return {
       submission: validatedFields.data,
       error: 'Failed to get financial advice. Please try again later.',
+    };
+  }
+}
+
+export async function processDocument(
+  fileDataUri: string,
+  fileName: string,
+  docType: 'paystub' | 'schedule'
+): Promise<OcrParsePaystubOutput | { error: string }> {
+  try {
+    if (docType === 'paystub') {
+      const result = await ocrParsePaystub({
+        documentDataUri: fileDataUri,
+        fileName,
+      });
+
+      // This is a placeholder for saving to a database.
+      console.log('Parsed Paystub:', result);
+      
+      // In a real app, you would save `result` to Firestore here
+      // and then revalidate the path to show the new data.
+      revalidatePath('/paystubs');
+      return result;
+
+    } else {
+      // Handle schedule processing in the future
+      return { error: 'Schedule processing is not yet implemented.' };
+    }
+  } catch (error) {
+    console.error('Error processing document:', error);
+    return {
+      error: 'An unexpected error occurred while processing the document.',
     };
   }
 }
