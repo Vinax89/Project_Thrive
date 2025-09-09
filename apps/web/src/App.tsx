@@ -1,8 +1,10 @@
+
 import { firebaseReady } from './lib/firebase';
 import BudgetDashboard from './features/budget/BudgetDashboard';
 import PaycheckDrawer from './features/budget/PaycheckDrawer';
 import ReceiptUpload from './features/receipts/Upload';
 import PaystubUpload from './features/paystubs/Upload';
+import Health from './features/health/Health';
 
 export default function App() {
   const ready = firebaseReady();
@@ -22,6 +24,7 @@ export default function App() {
 
       {ready && (
         <>
+          <Health />
           <PaycheckDrawer />
           <BudgetDashboard />
           <ReceiptUpload />
