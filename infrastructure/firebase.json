@@ -1,3 +1,4 @@
+
 {
   "functions": {
     "source": "functions",
@@ -6,8 +7,9 @@
       "npm --prefix \"$RESOURCE_DIR\" run build"
     ]
   },
-  "hosting": [{ "site": "shiftmoney-web", "public": "apps/web/dist", "ignore": ["**/.*", "**/node_modules/**"] }],
+  "hosting": [{ "site": "project-thrive-web", "public": "apps/web/dist", "ignore": ["**/.*", "**/node_modules/**"] }],
   "firestore": { "rules": "infrastructure/firestore.rules", "indexes": "infrastructure/firestore.indexes.json" },
   "storage": { "rules": "infrastructure/storage.rules" },
   "emulators": { "singleProjectMode": true }
 }
+
