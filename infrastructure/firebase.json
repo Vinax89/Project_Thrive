@@ -1,0 +1,36 @@
+{
+  "functions": {
+    "source": "functions"
+  },
+  "hosting": [
+    {
+      "site": "bolt-financial-hub",
+      "public": "apps/web/out",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "function": {
+            "functionId": "next-server",
+            "region": "us-central1",
+            "pinTag": true
+          }
+        }
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "infrastructure/firestore.rules",
+    "indexes": "infrastructure/firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "infrastructure/storage.rules"
+  },
+  "emulators": {
+    "singleProjectMode": true
+  }
+}

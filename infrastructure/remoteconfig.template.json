@@ -1,0 +1,13 @@
+{
+  "parameters": {
+    "enablePlaidSync": { "defaultValue": { "value": "false" } },
+    "enableRecon2": { "defaultValue": { "value": "false" } },
+    "enableBudgeting": { "defaultValue": { "value": "true" } },
+    "enableReceipts": { "defaultValue": { "value": "true" } },
+    "enablePWA": { "defaultValue": { "value": "true" } },
+    "enableSpaces": { "defaultValue": { "value": "true" } },
+    "enableInsights": { "defaultValue": { "value": "false" } },
+    "enableMonetization": { "defaultValue": { "value": "false" } },
+    "enableCoachBeta": { "defaultValue": { "value": "false" } }
+  }
+}

@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(sid) { return signedIn() && exists(/databases/$(db)/documents/spaces/$(sid)/memberships/$(request.auth.uid)); }
+    function roleOf(sid) { return get(/databases/$(db)/documents/spaces/$(sid)/memberships/$(request.auth.uid)).data.role; }
+    function atLeast(role, sid) {
+      return (role == 'viewer') ||
+        (role == 'member' && (roleOf(sid) in ['member','admin','owner'])) ||
+        (role == 'admin' && (roleOf(sid) in ['admin','owner'])) ||
+        (role == 'owner' && roleOf(sid) == 'owner');
+    }
+
+    match /spaces/{sid} {
+      allow read: if isMember(sid);
+      allow update, delete: if atLeast('owner', sid);
+
+      match /memberships/{uid} {
+        allow read: if isMember(sid);
+        allow create, update, delete: if atLeast('admin', sid) && request.resource.data.role in ['admin','member','viewer'];
+      }
+      match /invites/{iid} {
+        allow read: if atLeast('admin', sid);
+        allow create, delete: if atLeast('admin', sid);
+      }
+      match /{coll=shifts|transactions|bills|debts|rules|receipts|reconLinks|paystubs|schedules|reconPay}/{doc} {
+        allow read: if isMember(sid);
+        allow create, update, delete: if atLeast('member', sid);
+      }
+      match /envelopes/{eid} {
+        allow read: if isMember(sid);
+        allow create, update, delete: if atLeast('member', sid) &&
+          request.resource.data.priority is int && request.resource.data.type in ['fixed','percent','sinking','goal','buffer'];
+      }
+      match /envelopeTx/{etxId} {
+        allow read: if isMember(sid);
+        allow create: if atLeast('member', sid) && request.resource.data.amountC is int && request.resource.data.amountC >= -5_000_000;
+        allow update, delete: if false; // immutable ledger
+      }
+      match /cashflow/{mid} { allow read: if isMember(sid); allow write: if false; }
+      match /activity/{aid} { allow read: if isMember(sid); allow create: if atLeast('member', sid); allow update, delete: if false; }
+    }
+
+    match /users/{uid}/memberships/{sid} { allow read: if request.auth.uid == uid; }
+    match /users/{uid}/prefs/{doc} { allow read, update: if request.auth.uid == uid; }
+  }
+}
