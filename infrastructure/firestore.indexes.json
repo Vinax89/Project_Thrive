@@ -1,27 +1,5 @@
-{
-  "indexes": [
-    {
-      "collectionGroup": "transactions",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "accountId", "order": "ASCENDING" },
-        { "fieldPath": "isoDate", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shifts",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "start", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "envelopeTx",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "ts", "order": "DESCENDING" }
-      ]
-    }
-  ],
-  "fieldOverrides": []
-}
+{ "indexes": [
+  { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [ {"fieldPath": "accountId", "order": "ASCENDING"}, {"fieldPath": "isoDate", "order": "DESCENDING"} ] },
+  { "collectionGroup": "shifts", "queryScope": "COLLECTION", "fields": [ {"fieldPath": "start", "order": "ASCENDING"} ] },
+  { "collectionGroup": "envelopeTx", "queryScope": "COLLECTION", "fields": [ {"fieldPath": "ts", "order": "DESCENDING"} ] }
+], "fieldOverrides": [] }
