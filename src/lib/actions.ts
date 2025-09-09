@@ -9,14 +9,21 @@ import {
   ocrParsePaystub,
   type OcrParsePaystubOutput,
 } from '@/ai/flows/ocr-parse-paystub';
+import {
+    transactionSync,
+    type TransactionSyncInput,
+    type TransactionSyncOutput,
+} from '@/ai/flows/transaction-sync';
 import { z } from 'zod';
 import { FormSchema, type FinancialAdviceResponse } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
+import { auth, db } from '@/lib/firebase-admin';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 
-// TODO: Implement secureCall wrapper as per SPEC-018.
+
+// NOTE: This is a placeholder for where we'll implement secure server actions.
 // This will involve checking for user authentication and authorization
-// before executing the flows. For now, we will proceed with the
-// understanding that this is a required enhancement.
+// before executing the flows, as per SPEC-018.
 
 export async function getFinancialAdvice(
   data: z.infer<typeof FormSchema>
@@ -85,4 +92,48 @@ export async function processDocument(
       error: 'An unexpected error occurred while processing the document.',
     };
   }
+}
+
+export async function syncTransactions(uid: string) {
+    if (!uid) {
+        return { error: 'User is not authenticated.' };
+    }
+    try {
+        // In a real app, we'd get the plaidItemId and cursor from Firestore.
+        const input: TransactionSyncInput = {
+            plaidItemId: 'placeholder-item-id',
+            accessToken: 'placeholder-access-token',
+            cursor: null,
+        };
+
+        const result = await transactionSync(input);
+
+        const batch = writeBatch(db);
+        const txCol = collection(db, 'users', uid, 'transactions');
+        
+        result.added.forEach((t) => {
+            const docRef = doc(txCol, t.transaction_id);
+            batch.set(docRef, {
+                amountC: Math.round(t.amount * 100),
+                isoDate: t.date,
+                description: t.name,
+                merchant: t.merchant_name || null,
+                pending: t.pending,
+                accountId: t.account_id,
+                plaidTxId: t.transaction_id,
+                category: t.category?.[0] || 'Uncategorized',
+            }, { merge: true });
+        });
+        
+        // In a real app you'd also handle modified and removed transactions.
+
+        await batch.commit();
+
+        revalidatePath('/'); // Revalidate the dashboard page
+        return { added: result.added.length };
+
+    } catch (error) {
+        console.error('Error syncing transactions:', error);
+        return { error: 'Failed to sync transactions.' };
+    }
 }
