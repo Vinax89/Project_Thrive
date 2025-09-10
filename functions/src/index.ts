@@ -6,9 +6,8 @@ initializeApp();
 export * from './guard.js';
 
 // Features
-// Temporarily disable storage triggers until bucket exists:
-// export * from './receipts.js';
-// export * from './paystubs.js';
+export * from './receipts.js';
+export * from './paystubs.js';
 export * from './review.js';
 
 // Budgeting
