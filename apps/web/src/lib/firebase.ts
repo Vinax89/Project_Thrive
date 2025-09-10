@@ -1,52 +1,62 @@
 // Crash-safe Firebase bootstrap for Studio/preview
-import type { FirebaseApp } from 'firebase/app';
+import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import { getFunctions } from 'firebase/functions';
+import { getStorage } from 'firebase/storage';
+
+type Cfg = {
+  apiKey: string; authDomain: string; projectId: string;
+  storageBucket: string; messagingSenderId: string; appId: string;
+};
 
 let app_: FirebaseApp | undefined;
 let hasConfig = false;
 
-function readConfig(): any | null {
-  // 1) Prefer Vite env
+function loadConfig(): Cfg | null {
   try {
-    const raw = (import.meta as any).env?.VITE_FIREBASE_CONFIG;
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  // 2) Optional global injected at runtime
-  if ((window as any).__FIREBASE_CONFIG__) return (window as any).__FIREBASE_CONFIG__;
-  // 3) No config provided
-  return null;
+    const raw =
+      (import.meta as any).env?.VITE_FIREBASE_CONFIG ||
+      (typeof window !== "undefined" && (window as any).__FIREBASE_CONFIG__);
+    
+    if (!raw) return null;
+    
+    const config = typeof raw === "string" ? JSON.parse(raw) : raw;
+    
+    if (!config.apiKey) return null;
+
+    return config;
+  } catch {
+    return null;
+  }
 }
 
-export function ensureApp() {
+function ensureApp() {
   if (app_) return app_;
-  const cfg = readConfig();
-  hasConfig = !!(cfg && cfg.apiKey);
+  const cfg = loadConfig();
+  hasConfig = !!cfg;
   if (!hasConfig) return undefined as any;
-
-  // Lazy imports so the bundle can render without Firebase
-  const { initializeApp, getApps } = require('firebase/app') as typeof import('firebase/app');
+  
   app_ = getApps().length ? getApps()[0]! : initializeApp(cfg);
   return app_;
 }
 
+export const getApp = ensureApp;
+export const firebaseReady = () => hasConfig;
+
 export function getDb() {
-  const app = ensureApp(); if (!app) return undefined as any;
-  const { getFirestore } = require('firebase/firestore') as typeof import('firebase/firestore');
+  const app = getApp(); if (!app) return undefined as any;
   return getFirestore(app);
 }
 export function getAuth_() {
-  const app = ensureApp(); if (!app) return undefined as any;
-  const { getAuth } = require('firebase/auth') as typeof import('firebase/auth');
+  const app = getApp(); if (!app) return undefined as any;
   return getAuth(app);
 }
 export function getFunctions_() {
-  const app = ensureApp(); if (!app) return undefined as any;
-  const { getFunctions } = require('firebase/functions') as typeof import('firebase/functions');
+  const app = getApp(); if (!app) return undefined as any;
   return getFunctions(app, 'us-central1');
 }
 export function getStorage_() {
-  const app = ensureApp(); if (!app) return undefined as any;
-  const { getStorage } = require('firebase/storage') as typeof import('firebase/storage');
+  const app = getApp(); if (!app) return undefined as any;
   return getStorage(app);
 }
-
-export const firebaseReady = () => hasConfig;
